@@ -831,7 +831,7 @@ class ConstantContact_API {
 				if ( $acct_data && ! array_key_exists( 'error_key', $acct_data ) ) {
 					set_transient( 'constant_contact_acct_info', $acct_data, 12 * HOUR_IN_SECONDS );
 				}
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -881,7 +881,7 @@ class ConstantContact_API {
 
 				set_transient( 'ctct_contact', $contacts, 1 * DAY_IN_SECONDS );
 				return $contacts;
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -910,7 +910,7 @@ class ConstantContact_API {
 	 * @param array $new_contact New contact data.
 	 * @param int   $form_id     ID of the form being processed.
 	 *
-	 * @return array Current connect contact.
+	 * @return array Current connect contact, or an array with `error_key` and `error_message` on failure.
 	 * @throws Exception
 	 */
 	public function add_contact( array $new_contact = [], int $form_id = 0 ): array {
@@ -969,7 +969,7 @@ class ConstantContact_API {
 				}
 			}
 
-		} catch ( Exception $ex ) {
+		} catch ( Throwable $ex ) {
 			$error                = new stdClass();
 			$error->error_key     = get_class( $ex );
 			$error->error_message = $ex->getMessage();
@@ -1039,8 +1039,17 @@ class ConstantContact_API {
 			$contact
 		);
 
-		if ( $new_contact && $this->has_note( $user_data ) ) {
-			$fetched_contact = $this->cc()->get_contact( $new_contact['contact_id'], [ 'include' => 'notes' ] );
+		// The client returns error responses as arrays too (API errors, cast WP_Errors), so only
+		// add notes when the API actually returned a contact ID. Passing a missing ID into
+		// get_contact() throws a TypeError, which would otherwise abort the whole submission.
+		if ( ! empty( $new_contact['contact_id'] ) && $this->has_note( $user_data ) ) {
+			$fetched_contact = $this->cc()->get_contact( (string) $new_contact['contact_id'], [ 'include' => 'notes' ] );
+
+			// Bail on notes if fetching the contact failed; the contact itself was still created/updated.
+			if ( empty( $fetched_contact['contact_id'] ) ) {
+				constant_contact_maybe_log_it( 'API', 'Unable to fetch contact to add notes.', $fetched_contact );
+				return $new_contact;
+			}
 
 			if ( ! isset( $fetched_contact['notes'] ) || ! is_array( $fetched_contact['notes'] ) ) {
 				$fetched_contact['notes'] = [];
@@ -1252,6 +1261,9 @@ class ConstantContact_API {
 
 		if ( false === $lists ) {
 
+			// Fall back to an empty list set if the request below throws before assigning $lists.
+			$lists = [];
+
 			try {
 				$results = $this->cc()->get_lists();
 				$lists = $results['lists'] ?? [];
@@ -1281,7 +1293,7 @@ class ConstantContact_API {
 					constant_contact()->get_api_utility()->log_errors($our_errors);
 					constant_contact_forms_maybe_set_exception_notice();
 				}
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -1328,7 +1340,7 @@ class ConstantContact_API {
 					set_transient('ctct_list_xrefs', $list_x_refs, HOUR_IN_SECONDS );
 					return $list_x_refs;
 				}
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -1385,7 +1397,7 @@ class ConstantContact_API {
 
 				set_transient( 'ctct_lists_' . $id, $list, 1 * DAY_IN_SECONDS );
 				return $list;
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -1437,7 +1449,7 @@ class ConstantContact_API {
 
 					$list = $this->cc()->get_list( esc_attr( $new_list['id'] ) );
 				}
-			} catch ( Exception $ex ) {
+			} catch ( Throwable $ex ) {
 				$error                = new stdClass();
 				$error->error_key     = get_class( $ex );
 				$error->error_message = $ex->getMessage();
@@ -1472,7 +1484,7 @@ class ConstantContact_API {
 				// TODO: check why it's not going to catch
 				throw new Exception( $return_list[0]['error_message'] );
 			}
-		} catch ( Exception $ex ) {
+		} catch ( Throwable $ex ) {
 			$error                = new stdClass();
 			$error->error_key     = get_class( $ex );
 			$error->error_message = $ex->getMessage();
@@ -1500,7 +1512,7 @@ class ConstantContact_API {
 	 */
 	public function update_list( array $updated_list = [] ): array {
 
-		$return_list = false;
+		$return_list = [];
 
 		try {
 
@@ -1530,7 +1542,7 @@ class ConstantContact_API {
 				}
 				$return_list = $this->cc()->update_list( $list );
 			}
-		} catch ( Exception $ex ) {
+		} catch ( Throwable $ex ) {
 			$error                = new stdClass();
 			$error->error_key     = get_class( $ex );
 			$error->error_message = $ex->getMessage();
@@ -1577,7 +1589,7 @@ class ConstantContact_API {
 				}
 				$list = $this->cc()->delete_list( $updated_list['id'] );
 			}
-		} catch ( Exception $ex ) {
+		} catch ( Throwable $ex ) {
 			$error                = new stdClass();
 			$error->error_key     = get_class( $ex );
 			$error->error_message = $ex->getMessage();
