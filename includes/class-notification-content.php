@@ -215,15 +215,19 @@ class ConstantContact_Notification_Content {
 						esc_html( $key === $last_key ? '' : ', ' )
 					);
 				} elseif ( 'widget' === $value['type'] ) {
+					// Block widgets have no title, and inactive widgets have no sidebar.
+					$label = ( '' !== (string) ( $value['title'] ?? '' ) )
+						? sprintf( '%1$s %2$s "%3$s"', $value['name'], __( 'Widget titled', 'constant-contact-forms' ), $value['title'] )
+						: sprintf( '%1$s %2$s', $value['name'], __( 'Widget', 'constant-contact-forms' ) );
+
+					if ( '' !== (string) ( $value['sidebar'] ?? '' ) ) {
+						$label .= sprintf( ' %1$s %2$s', __( 'in', 'constant-contact-forms' ), $value['sidebar'] );
+					}
+
 					printf(
-					/* Translators: 1: URL to widgets admin screen, 2: current widget name, 3: generic widget text, 4: current widget title, 5: preposition, 6: specific sidebar name, 7: separator between links. */
-						'<a href="%1$s">%2$s %3$s "%4$s" %5$s %6$s</a>%7$s',
+						'<a href="%1$s">%2$s</a>%3$s',
 						esc_url( $value['url'] ),
-						esc_html( $value['name'] ),
-						esc_html__( 'Widget titled', 'constant-contact-forms' ),
-						esc_html( $value['title'] ),
-						esc_html__( 'in', 'constant-contact-forms' ),
-						esc_html( $value['sidebar'] ),
+						esc_html( $label ),
 						esc_html( $key === $last_key ? '' : ', ' )
 					);
 				}
