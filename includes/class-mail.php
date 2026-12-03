@@ -117,9 +117,9 @@ class ConstantContact_Mail {
 	 * @throws Exception
 	 *
 	 * @param  array $values Submitted values.
-	 * @return array Response from API.
+	 * @return array|false Response from API, or false if the API request threw an error.
 	 */
-	public function opt_in_user( array $values ): array {
+	public function opt_in_user( array $values ): array|false {
 
 		$args = [];
 		$date_parts = [];
