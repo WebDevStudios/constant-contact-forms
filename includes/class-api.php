@@ -910,10 +910,10 @@ class ConstantContact_API {
 	 * @param array $new_contact New contact data.
 	 * @param int   $form_id     ID of the form being processed.
 	 *
-	 * @return array|false Current connect contact, or false if the request threw an error.
+	 * @return array Current connect contact, or an array with `error_key` and `error_message` on failure.
 	 * @throws Exception
 	 */
-	public function add_contact( array $new_contact = [], int $form_id = 0 ): array|false {
+	public function add_contact( array $new_contact = [], int $form_id = 0 ): array {
 
 		if ( ! isset( $new_contact['email'] ) ) {
 			return [];
