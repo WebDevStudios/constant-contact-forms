@@ -1014,8 +1014,17 @@ class ConstantContact_API {
 			$contact
 		);
 
-		if ( $new_contact && $this->has_note( $user_data ) ) {
-			$fetched_contact = $this->cc()->get_contact( $new_contact['contact_id'], [ 'include' => 'notes' ] );
+		// The client returns error responses as arrays too (API errors, cast WP_Errors), so only
+		// add notes when the API actually returned a contact ID. Passing a missing ID into
+		// get_contact() throws a TypeError, which would otherwise abort the whole submission.
+		if ( ! empty( $new_contact['contact_id'] ) && $this->has_note( $user_data ) ) {
+			$fetched_contact = $this->cc()->get_contact( (string) $new_contact['contact_id'], [ 'include' => 'notes' ] );
+
+			// Bail on notes if fetching the contact failed; the contact itself was still created/updated.
+			if ( empty( $fetched_contact['contact_id'] ) ) {
+				constant_contact_maybe_log_it( 'API', 'Unable to fetch contact to add notes.', $fetched_contact );
+				return $new_contact;
+			}
 
 			if ( ! isset( $fetched_contact['notes'] ) || ! is_array( $fetched_contact['notes'] ) ) {
 				$fetched_contact['notes'] = [];
