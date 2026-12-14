@@ -444,9 +444,13 @@ class ConstantContact_Client {
 	 * @return array
 	 */
 	private function handle_response( $response ): array {
+		// The request never reached Constant Contact (timeout, DNS failure, blocked outbound request).
+		// Return it in the same shape as an API error so callers that check `error_key` detect the failure.
 		if ( is_wp_error( $response ) ) {
-			// todo: handle exception
-			return (array) $response;
+			return [
+				'error_key'     => (string) $response->get_error_code(),
+				'error_message' => $response->get_error_message(),
+			];
 		}
 
 		$status_code = wp_remote_retrieve_response_code( $response );

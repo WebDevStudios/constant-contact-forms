@@ -119,7 +119,7 @@ function constant_contact_maybe_display_deleted_forms_notice(): bool {
 		return false;
 	}
 
-	return ! empty( get_option( ConstantContact_Notifications::$deleted_forms, [] ) );
+	return ! empty( constant_contact_prune_deleted_form_references() );
 }
 
 /**

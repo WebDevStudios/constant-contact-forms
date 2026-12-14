@@ -80,6 +80,98 @@ class ConstantContact_Notifications {
 	 */
 	public function hooks(): void {
 		add_action( 'admin_notices', [ $this, 'main' ] );
+		add_action( 'wp_ajax_ctct_dismiss_notice', [ $this, 'ajax_dismiss_notification' ] );
+	}
+
+	/**
+	 * Get the IDs of all registered notifications.
+	 *
+	 * @since NEXT
+	 *
+	 * @return array Notification IDs.
+	 */
+	public function get_notification_ids(): array {
+		$notifications = array_merge( $this->get_notifications(), $this->get_update_notifications() );
+
+		return array_filter( array_map( static fn( $notif ) => is_array( $notif ) && isset( $notif['ID'] ) ? (string) $notif['ID'] : '', $notifications ) );
+	}
+
+	/**
+	 * Dismiss a notification without redirecting.
+	 *
+	 * The deleted forms notice is cleared by removing its saved references rather than
+	 * being marked dismissed, so that forms deleted later still raise the notice.
+	 *
+	 * @since NEXT
+	 *
+	 * @param string $key ID of notification.
+	 * @return bool Whether the dismissal was saved.
+	 */
+	public function dismiss_notification( string $key ): bool {
+		if ( 'deleted_forms' === $key ) {
+			delete_option( self::$deleted_forms );
+			return true;
+		}
+
+		return $this->save_dismissed_option( $key, true );
+	}
+
+	/**
+	 * AJAX handler for the core dismiss button on our admin notices.
+	 *
+	 * @since NEXT
+	 *
+	 * @return void
+	 */
+	public function ajax_dismiss_notification(): void {
+		check_ajax_referer( 'ctct-user-is-dismissing', 'ctct_nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		$key = isset( $_POST['ctct_notice_id'] ) ? sanitize_key( wp_unslash( $_POST['ctct_notice_id'] ) ) : '';
+
+		if ( ! $key || 'review_request' === $key || ! in_array( $key, $this->get_notification_ids(), true ) ) {
+			wp_send_json_error( null, 400 );
+		}
+
+		$this->dismiss_notification( $key );
+
+		wp_send_json_success();
+	}
+
+	/**
+	 * Print the script that saves dismissals made with the core dismiss button.
+	 *
+	 * Printed inline because notices appear on every admin screen, while the admin
+	 * script bundle only loads on some of them.
+	 *
+	 * @since NEXT
+	 *
+	 * @return void
+	 */
+	public function print_dismiss_script(): void {
+		$script = <<<'JS'
+document.addEventListener( 'click', function( e ) {
+	var button = e.target.closest( '.ctct-admin-notice .notice-dismiss' );
+	if ( ! button || ! window.ajaxurl ) {
+		return;
+	}
+	var notice = button.closest( '.ctct-admin-notice' );
+	var id = ( notice.id || '' ).replace( /^ctct-admin-notice-/, '' );
+	if ( ! id || 'review_request' === id || ! notice.dataset.nonce ) {
+		return;
+	}
+	var data = new FormData();
+	data.append( 'action', 'ctct_dismiss_notice' );
+	data.append( 'ctct_notice_id', id );
+	data.append( 'ctct_nonce', notice.dataset.nonce );
+	fetch( window.ajaxurl, { method: 'POST', body: data, credentials: 'same-origin' } );
+} );
+JS;
+
+		wp_print_inline_script_tag( $script );
 	}
 
 	/**
@@ -370,6 +462,10 @@ class ConstantContact_Notifications {
 		}
 
 		$this->do_styles();
+
+		if ( $show_dismiss && ! has_action( 'admin_footer', [ $this, 'print_dismiss_script' ] ) ) {
+			add_action( 'admin_footer', [ $this, 'print_dismiss_script' ] );
+		}
 
 		wp_admin_notice(
 			$content,
