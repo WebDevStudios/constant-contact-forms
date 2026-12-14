@@ -1,6 +1,6 @@
 {
   "name": "constant-contact-forms",
-  "version": "2.22.3",
+  "version": "2.22.4",
   "description": "",
   "main": "build/index.js",
   "engines": {

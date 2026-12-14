@@ -9,6 +9,13 @@ grecaptcha.ready(function () {
 		form.addEventListener('submit', (e) => {
 			e.preventDefault();
 
+			// The front-end script locks the form against repeat submissions; release it if no token arrives.
+			const unlockForm = () => {
+				if (window.CTCTSupport && 'function' === typeof window.CTCTSupport.unlockForm) {
+					window.CTCTSupport.unlockForm(form);
+				}
+			};
+
 			try {
 				grecaptcha.execute(recaptchav3.site_key, {action: 'constantcontactsubmit'}).then(function (token) {
 					let recaptchaResponse = document.createElement('input');
@@ -29,9 +36,13 @@ grecaptcha.ready(function () {
 					form.append(origBtnVal);
 
 					form.submit();
+				}, function (error) {
+					console.log(error);
+					unlockForm();
 				});
 			} catch (error) {
 				console.log(error);
+				unlockForm();
 				return false;
 			}
 		});

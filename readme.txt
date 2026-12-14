@@ -2,8 +2,8 @@
 Contributors:      constantcontact, webdevstudios, tw2113, znowebdev, ggwicz, ravedev, oceas, dcooney, newyorkerlaura
 Tags: constant contact, constant contact official, marketing, newsletter, contacts
 Requires at least: 6.4.0
-Tested up to:      7.1.3
-Stable tag:        2.22.3
+Tested up to:      7.2
+Stable tag:        2.22.4
 License:           GPLv3
 License URI:       http://www.gnu.org/licenses/gpl-3.0.html
 Requires PHP:      8.1
@@ -46,6 +46,34 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 5. Basic Form
 
 == Changelog ==
+
+= NEXT =
+* Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load.
+* Fixed: The deleted forms notice kept listing pages and widgets after the form was removed from them, or after they were trashed or deleted. References are now re-checked before the notice is shown.
+* Fixed: The deleted forms notice did not detect forms added with the Constant Contact: Single Form block, including blocks nested inside other blocks, synced patterns, templates and block widgets.
+* Fixed: PHP warnings in the deleted forms notice for widgets that are inactive or in an unregistered sidebar.
+* Fixed: A failed authorization code exchange (e.g. "PKCE verification failed") left a stale Connect link cached, so every retry failed. The cached link, state and code verifier are now cleared so the next Connect Now starts fresh.
+* Fixed: Misleading "no available token" refresh log entries after disconnecting or deactivating. The access token timestamp is now cleared on disconnect and deactivation.
+* Updated: The authorization state, code verifier and Connect link options are no longer autoloaded, preventing persistent object caches from serving mismatched values during connection. Existing installs are updated automatically on plugin update.
+* Updated: Access and refresh tokens are no longer autoloaded when encryption is unavailable, matching the encrypted storage path and preventing persistent object caches from dropping a rotated refresh token. Existing installs are updated automatically on plugin update.
+* Added: Front-end validation now flags email addresses with consecutive periods, a period at the start or end of the part before the @, or an incomplete domain before the form is submitted.
+* Added: `constant_contact_is_valid_email()` helper and `constant_contact_is_valid_email` filter for consistent email validation.
+* Updated: Server-side email validation now rejects addresses Constant Contact will not accept (e.g. `test..ing@gmail.com`) and shows a field error instead of sending them to the API.
+* Updated: Form processing responses now always return arrays for submitted values and errors.
+* Updated: When the Constant Contact API returns an error, the submission now completes and the site admin is emailed the submitted values along with the API error details.
+* Fixed: Email addresses rejected by the Constant Contact API showed a success message even though the contact was not created.
+* Fixed: Fatal TypeError when redisplaying a form after a validation error if an optional text field was left blank.
+* Fixed: Fatal TypeError when a Constant Contact API email validation error was returned without the submitted values.
+* Fixed: Fatal TypeError when an exception occurred while adding a contact.
+* Fixed: AJAX form submissions with invalid entries received "0" instead of an error message, and invalid fields were not highlighted.
+* Fixed: A stray "1" label appeared next to text, email and checkbox fields flagged as invalid; these fields now show the per-field error message instead.
+* Fixed: Admin emails sent for API errors or other forced reasons no longer claim notifications are disabled when they are not.
+* Fixed: Shortcodes referencing a post ID that is not a Constant Contact form now render nothing.
+* Fixed: Non-AJAX forms could be submitted multiple times by repeatedly clicking the submit button.
+* Updated: Constant Contact API requests now catch PHP errors (such as a TypeError) as well as exceptions, so an unexpected response is logged instead of causing a fatal error.
+* Fixed: Fatal error ("There has been a critical error on this website") when a form was submitted with the opt-in checkbox checked and a text area filled in, and the Constant Contact API request to add the contact failed.
+* Fixed: If a contact's existing notes could not be retrieved, an update request was sent to Constant Contact without a contact ID. The note is now skipped and the failure is logged.
+* Fixed: Fatal TypeError when an error occurred while retrieving or updating lists from Constant Contact.
 
 = 2.22.3 =
 * Fixed: E_COMPILE_ERROR error in PHP version 8.1 due to use of null return type. Props @stevoli for pointing this out.
