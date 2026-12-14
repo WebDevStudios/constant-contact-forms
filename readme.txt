@@ -65,6 +65,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 * Fixed: A stray "1" label appeared next to text, email and checkbox fields flagged as invalid; these fields now show the per-field error message instead.
 * Fixed: Admin emails sent for API errors or other forced reasons no longer claim notifications are disabled when they are not.
 * Fixed: Shortcodes referencing a post ID that is not a Constant Contact form now render nothing.
+* Fixed: Non-AJAX forms could be submitted multiple times by repeatedly clicking the submit button.
 
 = 2.22.3 =
 * Fixed: E_COMPILE_ERROR error in PHP version 8.1 due to use of null return type. Props @stevoli for pointing this out.
