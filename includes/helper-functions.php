@@ -605,9 +605,58 @@ function constant_contact_location_and_line( string $location = '', string $line
 }
 
 /**
+ * Check whether content embeds a form, by shortcode or by the single form block.
+ *
+ * Blocks nested inside other blocks (columns, groups, and so on) are included.
+ *
+ * @since NEXT
+ *
+ * @param  string $content Post or widget content.
+ * @param  int    $form_id Form ID.
+ * @return bool            Whether the content references the form.
+ */
+function constant_contact_content_has_form( string $content, int $form_id ): bool {
+	if ( $form_id <= 0 || '' === $content ) {
+		return false;
+	}
+
+	if ( str_contains( $content, '[ctct' ) && preg_match_all( '/' . get_shortcode_regex( [ 'ctct' ] ) . '/', $content, $matches, PREG_SET_ORDER ) ) {
+		foreach ( $matches as $shortcode ) {
+			$atts = shortcode_parse_atts( $shortcode[3] );
+			if ( is_array( $atts ) && isset( $atts['form'] ) && absint( $atts['form'] ) === $form_id ) {
+				return true;
+			}
+		}
+	}
+
+	if ( has_block( 'constant-contact/single-contact-form', $content ) ) {
+		$blocks = parse_blocks( $content );
+		while ( $blocks ) {
+			$block = array_shift( $blocks );
+			if (
+				'constant-contact/single-contact-form' === $block['blockName'] &&
+				isset( $block['attrs']['selectedForm'] ) &&
+				absint( $block['attrs']['selectedForm'] ) === $form_id
+			) {
+				return true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				array_push( $blocks, ...$block['innerBlocks'] );
+			}
+		}
+	}
+
+	return false;
+}
+
+/**
  * Get posts containing specified form ID.
  *
+ * Covers shortcodes and the single form block in any post type, including
+ * synced patterns and block theme templates.
+ *
  * @since 1.8.0
+ * @since NEXT Also matches the single form block.
  *
  * @param  int $form_id Form ID.
  * @return array        Array of posts containing the form ID.
@@ -615,26 +664,42 @@ function constant_contact_location_and_line( string $location = '', string $line
 function constant_contact_get_posts_by_form( $form_id ): array {
 	global $wpdb;
 
+	$form_id = absint( $form_id );
+
+	// The LIKE clauses narrow the candidates; constant_contact_content_has_form() confirms each match.
 	$shortcode_like      = $wpdb->esc_like( '[ctct' );
 	$post_id_like_single = $wpdb->esc_like( "form='{$form_id}'" );
 	$post_id_like_double = $wpdb->esc_like( "form=\"{$form_id}\"" );
+	$block_like          = $wpdb->esc_like( '<!-- wp:constant-contact/single-contact-form ' );
+	$block_attr_string   = $wpdb->esc_like( "\"selectedForm\":\"{$form_id}\"" );
+	$block_attr_number   = $wpdb->esc_like( "\"selectedForm\":{$form_id}" );
 	$posts               = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT ID, post_title, post_type FROM {$wpdb->posts} WHERE (`post_content` LIKE %s OR `post_content` LIKE %s) AND `post_status` = %s ORDER BY post_type ASC",
+			"SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts} WHERE (`post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s) AND `post_status` = %s ORDER BY post_type ASC",
 			"%{$shortcode_like}%{$post_id_like_single}%",
 			"%{$shortcode_like}%{$post_id_like_double}%",
+			"%{$block_like}%{$block_attr_string}%",
+			"%{$block_like}%{$block_attr_number}%",
 			'publish'
 		),
 		ARRAY_A
 	);
 
+	$posts = array_values(
+		array_filter(
+			$posts,
+			static fn( $post ) => constant_contact_content_has_form( (string) $post['post_content'], $form_id )
+		)
+	);
+
 	array_walk(
 		$posts,
 		function( &$value, $key ) {
-			$value = [
+			$post_type_object = get_post_type_object( $value['post_type'] );
+			$value            = [
 				'type'  => 'post',
 				'url'   => get_edit_post_link( $value['ID'] ),
-				'label' => get_post_type_object( $value['post_type'] )->labels->singular_name,
+				'label' => $post_type_object ? $post_type_object->labels->singular_name : $value['post_type'],
 				'id'    => $value['ID'],
 			];
 		}
@@ -647,31 +712,36 @@ function constant_contact_get_posts_by_form( $form_id ): array {
  * Get links and info on widgets containing specified form ID.
  *
  * @since  1.8.0
+ * @since  NEXT Also checks block widgets, for the single form block and shortcodes.
  *
  * @param  int $form_id Form ID.
  * @return array        Array of widgets containing the form ID.
  */
 function constant_contact_get_widgets_by_form( $form_id ): array {
-	$return = [];
+	$return  = [];
+	$form_id = absint( $form_id );
 
-	foreach ( [ 'ctct_form', 'text' ] as $widget_type ) {
-		$data    = [
+	foreach ( [ 'ctct_form', 'text', 'block' ] as $widget_type ) {
+		$data      = [
 			'form_id' => $form_id,
 			'type'    => $widget_type,
 		];
-		$widgets = array_filter(
-			get_option( "widget_{$widget_type}", [] ),
+		$instances = get_option( "widget_{$widget_type}", [] );
+		$widgets   = array_filter(
+			is_array( $instances ) ? $instances : [],
 			function( $value ) use ( $data ) {
+				if ( ! is_array( $value ) ) {
+					return false;
+				}
 				if ( 'ctct_form' === $data['type'] ) {
 					// We get this primarily from classic widgets as opposed to widget blocks.
-					if ( is_array( $value ) && array_key_exists( 'ctct_form_id', $value ) ) {
+					if ( array_key_exists( 'ctct_form_id', $value ) ) {
 						return absint( $value['ctct_form_id'] ) === $data['form_id'];
 					}
 				} elseif ( 'text' === $data['type'] ) {
-					if ( ! isset( $value['text'] ) || ! str_contains( $value['text'], '[ctct' ) ) {
-						return false;
-					}
-					return ( str_contains( $value['text'], "form=\"{$data['form_id']}\"" ) || str_contains( $value['text'], "form='{$data['form_id']}'" ) );
+					return isset( $value['text'] ) && constant_contact_content_has_form( (string) $value['text'], $data['form_id'] );
+				} elseif ( 'block' === $data['type'] ) {
+					return isset( $value['content'] ) && constant_contact_content_has_form( (string) $value['content'], $data['form_id'] );
 				}
 				return false;
 			}
@@ -709,9 +779,9 @@ function constant_contact_walk_widget_references( array &$value, $key, $type ) {
 		'type'    => 'widget',
 		'widget'  => $type,
 		'url'     => admin_url( 'widgets.php' ),
-		'name'    => $wp_registered_widgets[ $widget_id ]['name'],
-		'title'   => 'ctct_form' === $type ? $value['ctct_title'] : $value['title'],
-		'sidebar' => $wp_registered_sidebars[ array_shift( $sidebars ) ]['name'],
+		'name'    => $wp_registered_widgets[ $widget_id ]['name'] ?? $type,
+		'title'   => ( 'ctct_form' === $type ? $value['ctct_title'] ?? '' : $value['title'] ?? '' ),
+		'sidebar' => $wp_registered_sidebars[ (string) array_shift( $sidebars ) ]['name'] ?? '',
 	];
 }
 
@@ -760,6 +830,47 @@ function constant_contact_remove_form_references_on_restore( $post_id ): void {
 	update_option( ConstantContact_Notifications::$deleted_forms, $option );
 }
 add_action( 'untrashed_post', 'constant_contact_remove_form_references_on_restore' );
+
+/**
+ * Re-check saved references to deleted forms and drop those no longer present.
+ *
+ * References are saved when a form is trashed. Posts and widgets can later be edited,
+ * trashed, or deleted, so the saved list is refreshed before it is shown.
+ *
+ * @since NEXT
+ *
+ * @return array Current references, keyed by deleted form ID.
+ */
+function constant_contact_prune_deleted_form_references(): array {
+	$option = get_option( ConstantContact_Notifications::$deleted_forms, [] );
+
+	if ( empty( $option ) || ! is_array( $option ) ) {
+		return [];
+	}
+
+	$current = [];
+
+	foreach ( array_keys( $option ) as $form_id ) {
+		$references = array_filter(
+			array_merge(
+				constant_contact_get_posts_by_form( absint( $form_id ) ),
+				constant_contact_get_widgets_by_form( absint( $form_id ) )
+			)
+		);
+
+		if ( ! empty( $references ) ) {
+			$current[ $form_id ] = $references;
+		}
+	}
+
+	if ( empty( $current ) ) {
+		delete_option( ConstantContact_Notifications::$deleted_forms );
+	} elseif ( $current !== $option ) {
+		update_option( ConstantContact_Notifications::$deleted_forms, $current );
+	}
+
+	return $current;
+}
 
 /**
  * Return an array of countries.
