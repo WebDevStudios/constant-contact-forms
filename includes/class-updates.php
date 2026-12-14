@@ -124,7 +124,7 @@ class ConstantContact_Updates {
 	 * sync ("PKCE verification failed" on connect), or a rotated refresh token
 	 * can be dropped (invalid_grant on the next refresh). Safe to run repeatedly.
 	 *
-	 * @since NEXT
+	 * @since 2.22.4
 	 */
 	public function disable_auth_options_autoload(): void {
 		if ( ! function_exists( 'wp_set_option_autoload_values' ) ) {

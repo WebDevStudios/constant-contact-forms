@@ -86,7 +86,7 @@ class ConstantContact_Notifications {
 	/**
 	 * Get the IDs of all registered notifications.
 	 *
-	 * @since NEXT
+	 * @since 2.22.4
 	 *
 	 * @return array Notification IDs.
 	 */
@@ -102,7 +102,7 @@ class ConstantContact_Notifications {
 	 * The deleted forms notice is cleared by removing its saved references rather than
 	 * being marked dismissed, so that forms deleted later still raise the notice.
 	 *
-	 * @since NEXT
+	 * @since 2.22.4
 	 *
 	 * @param string $key ID of notification.
 	 * @return bool Whether the dismissal was saved.
@@ -119,7 +119,7 @@ class ConstantContact_Notifications {
 	/**
 	 * AJAX handler for the core dismiss button on our admin notices.
 	 *
-	 * @since NEXT
+	 * @since 2.22.4
 	 *
 	 * @return void
 	 */
@@ -147,7 +147,7 @@ class ConstantContact_Notifications {
 	 * Printed inline because notices appear on every admin screen, while the admin
 	 * script bundle only loads on some of them.
 	 *
-	 * @since NEXT
+	 * @since 2.22.4
 	 *
 	 * @return void
 	 */

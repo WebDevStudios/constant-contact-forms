@@ -609,7 +609,7 @@ function constant_contact_location_and_line( string $location = '', string $line
  *
  * Blocks nested inside other blocks (columns, groups, and so on) are included.
  *
- * @since NEXT
+ * @since 2.22.4
  *
  * @param  string $content Post or widget content.
  * @param  int    $form_id Form ID.
@@ -656,7 +656,7 @@ function constant_contact_content_has_form( string $content, int $form_id ): boo
  * synced patterns and block theme templates.
  *
  * @since 1.8.0
- * @since NEXT Also matches the single form block.
+ * @since 2.22.4 Also matches the single form block.
  *
  * @param  int $form_id Form ID.
  * @return array        Array of posts containing the form ID.
@@ -837,7 +837,7 @@ add_action( 'untrashed_post', 'constant_contact_remove_form_references_on_restor
  * References are saved when a form is trashed. Posts and widgets can later be edited,
  * trashed, or deleted, so the saved list is refreshed before it is shown.
  *
- * @since NEXT
+ * @since 2.22.4
  *
  * @return array Current references, keyed by deleted form ID.
  */

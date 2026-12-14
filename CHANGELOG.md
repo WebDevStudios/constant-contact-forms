@@ -1,4 +1,4 @@
-= NEXT =
+= 2.22.4 =
 * Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load.
 * Fixed: The deleted forms notice kept listing pages and widgets after the form was removed from them, or after they were trashed or deleted. References are now re-checked before the notice is shown.
 * Fixed: The deleted forms notice did not detect forms added with the Constant Contact: Single Form block, including blocks nested inside other blocks, synced patterns, templates and block widgets.
