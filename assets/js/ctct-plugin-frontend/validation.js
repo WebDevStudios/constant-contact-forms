@@ -358,13 +358,13 @@
 					app.handlerecaptcha(form);
 				}
 
-				if ( form.classList.contains( 'ctct-submitted' ) ) {
-					return;
-				}
-				form.classList.add( 'ctct-submitted' );
 				app.handleSubmission( event, form );
-				form.classList.remove( 'ctct-submitted' );
 			});
+
+			if ( 'on' !== form.getAttribute( 'data-doajax' ) ) {
+				// Capture phase, so this runs before any other submit listener on the form (e.g. reCAPTCHA v3).
+				form.addEventListener( 'submit', ( event ) => app.preventDuplicateSubmission( event, form ), true );
+			}
 
 			form.honeypot.addEventListener('change', (event) => {
 				app.checkHoneypot(
@@ -382,6 +382,58 @@
 				);
 			});
 		});
+
+		// A page restored from the back/forward cache keeps its DOM state, including a locked form.
+		window.addEventListener( 'pageshow', ( event ) => {
+			if ( event.persisted ) {
+				app.cache.forms.forEach( ( form ) => app.unlockForm( form ) );
+			}
+		} );
+	};
+
+	/**
+	 * Block repeat submissions of a non-AJAX form while the first one is still loading.
+	 *
+	 * The submit event only fires once the browser's own validation passes, so a form with invalid fields
+	 * is never locked. The submit button isn't disabled: it carries the "ctct-submitted" name the server
+	 * requires, and a disabled button is left out of the posted data.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @param {object} event The submit event.
+	 * @param {object} form  Form being submitted.
+	 */
+	app.preventDuplicateSubmission = ( event, form ) => {
+		if ( 'true' === form.getAttribute( 'data-ctct-submitting' ) ) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			return;
+		}
+
+		form.setAttribute( 'data-ctct-submitting', 'true' );
+		form.setAttribute( 'aria-busy', 'true' );
+		form.classList.add( 'ctct-submitting' );
+
+		if ( form.submitButton ) {
+			form.submitButton.setAttribute( 'aria-disabled', 'true' );
+		}
+	};
+
+	/**
+	 * Allow a form locked by app.preventDuplicateSubmission() to be submitted again.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @param {object} form Form to unlock.
+	 */
+	app.unlockForm = ( form ) => {
+		form.removeAttribute( 'data-ctct-submitting' );
+		form.removeAttribute( 'aria-busy' );
+		form.classList.remove( 'ctct-submitting' );
+
+		if ( form.submitButton ) {
+			form.submitButton.removeAttribute( 'aria-disabled' );
+		}
 	};
 
 	/**

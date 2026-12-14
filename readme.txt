@@ -69,6 +69,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 * Fixed: A stray "1" label appeared next to text, email and checkbox fields flagged as invalid; these fields now show the per-field error message instead.
 * Fixed: Admin emails sent for API errors or other forced reasons no longer claim notifications are disabled when they are not.
 * Fixed: Shortcodes referencing a post ID that is not a Constant Contact form now render nothing.
+* Fixed: Non-AJAX forms could be submitted multiple times by repeatedly clicking the submit button.
 * Updated: Constant Contact API requests now catch PHP errors (such as a TypeError) as well as exceptions, so an unexpected response is logged instead of causing a fatal error.
 * Fixed: Fatal error ("There has been a critical error on this website") when a form was submitted with the opt-in checkbox checked and a text area filled in, and the Constant Contact API request to add the contact failed.
 * Fixed: If a contact's existing notes could not be retrieved, an update request was sent to Constant Contact without a contact ID. The note is now skipped and the failure is logged.
