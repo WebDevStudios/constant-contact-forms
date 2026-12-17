@@ -109,6 +109,13 @@ class ConstantContact_API {
 	public int $this_user_id = 0;
 
 	/**
+	 * Whether the last get_lists() call received a list collection from the API.
+	 * @since 2.22.4
+	 * @var bool
+	 */
+	private bool $lists_retrieved = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.0.0
@@ -1249,6 +1256,8 @@ class ConstantContact_API {
 	 */
 	public function get_lists( bool $force_skip_cache = false ): array {
 
+		$this->lists_retrieved = false;
+
 		if ( ! $this->is_connected() ) {
 			return [];
 		}
@@ -1282,6 +1291,8 @@ class ConstantContact_API {
 					$lists   = $results['lists'] ?? [];
 				}
 
+				$this->lists_retrieved = isset( $results['lists'] ) && is_array( $results['lists'] );
+
 				if ( ! empty( $lists ) ) {
 					set_transient( 'ctct_lists', $lists, 12 * HOUR_IN_SECONDS );
 					return $lists;
@@ -1312,6 +1323,20 @@ class ConstantContact_API {
 		}
 
 		return $lists;
+	}
+
+	/**
+	 * Whether the last get_lists() call received a list collection from the API.
+	 *
+	 * get_lists() returns an empty array both when the request fails and when the account has no lists.
+	 * Use this after get_lists( true ) to tell them apart. Always false when get_lists() used its cache.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @return bool
+	 */
+	public function were_lists_retrieved(): bool {
+		return $this->lists_retrieved;
 	}
 
 	/**

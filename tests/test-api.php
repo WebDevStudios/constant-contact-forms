@@ -58,6 +58,24 @@ class ConstantContact_API_Test extends WP_UnitTestCase {
 		}
 	}
 
+	function test_failed_list_request_is_distinguished_from_no_lists() {
+		$api       = constant_contact()->get_api();
+		$responses = [
+			'no lists'      => [ true, $this->json_response( 200, [ 'lists' => [] ] ) ],
+			'timeout'       => [ false, new WP_Error( 'http_request_failed', 'Operation timed out' ) ],
+			'API error'     => [ false, $this->json_response( 500, [ [ 'error_key' => 'server.error', 'error_message' => 'Server error' ] ] ) ],
+			'gateway error' => [ false, array_merge( $this->json_response( 502, [] ), [ 'body' => '<html>Bad Gateway</html>' ] ) ],
+		];
+
+		foreach ( $responses as $label => [ $expected, $response ] ) {
+			$this->mock_api( $response );
+
+			$this->assertSame( [], $api->get_lists( true ), $label );
+			$this->assertSame( $expected, $api->were_lists_retrieved(), $label );
+			remove_all_filters( 'pre_http_request' );
+		}
+	}
+
 	function test_failed_list_request_keeps_cached_lists() {
 		$lists    = [ [ 'list_id' => 'abc', 'name' => 'Newsletter' ] ];
 		$response = $this->json_response( 200, [ 'lists' => $lists ] );
