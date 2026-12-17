@@ -12,13 +12,15 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-    - name: Install dependencies
-      uses: php-actions/composer@v5
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
       with:
-        php_version: 8
-        version: 2
-        command: install
-        args: --no-dev --optimize-autoloader
+        php-version: '8.2'
+        tools: composer:v2
+    - name: Install dependencies
+      run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+    - name: Check Strauss output
+      run: test -f vendor_prefixed/autoload.php
     - name: Use Node.js
       uses: actions/setup-node@v3
       with:
