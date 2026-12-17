@@ -528,6 +528,26 @@ function constant_contact_sanitize_heading_level( $heading_level ): string {
 }
 
 /**
+ * Restrict a list of address fields to the ones the plugin supports.
+ *
+ * The values are used in HTML attributes and field names when a form is displayed.
+ *
+ * @since 2.22.4
+ *
+ * @param mixed $fields Address fields to check. Untyped, as tampered requests can contain anything.
+ * @return array Supported address fields, in their original order.
+ */
+function constant_contact_sanitize_address_fields( $fields ): array {
+	if ( ! is_array( $fields ) ) {
+		return [];
+	}
+
+	$allowed = [ 'country', 'street', 'city', 'state', 'zip' ];
+
+	return array_values( array_filter( $fields, static fn( $field ) => in_array( $field, $allowed, true ) ) );
+}
+
+/**
  * Retrieve a CSS customization setting for a given form.
  *
  * Provide the post meta key or global setting key to retrieve.

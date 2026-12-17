@@ -27,7 +27,7 @@
 * Fixed: Fatal TypeError when an error occurred while retrieving or updating lists from Constant Contact.
 * Fixed: A Constant Contact API error while retrieving lists could leave the list options empty for up to 24 hours. Lists are now requested again after five minutes, and lists that were already retrieved are kept.
 * Fixed: Opening the Lists screen while the Constant Contact API was unavailable deleted the site's lists, which could prevent forms from accepting signups until the next successful sync.
-* Security: The form title heading level and label placement settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
+* Security: The form title heading level, label placement and address field settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
 
 = 2.22.3 =
 * Fixed: E_COMPILE_ERROR error in PHP version 8.1 due to use of null return type. Props @stevoli for pointing this out.
