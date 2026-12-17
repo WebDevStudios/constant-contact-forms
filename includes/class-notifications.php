@@ -101,6 +101,9 @@ class ConstantContact_Notifications {
 	 *
 	 * The deleted forms notice is cleared by removing its saved references rather than
 	 * being marked dismissed, so that forms deleted later still raise the notice.
+	 * Likewise, the exceptions notice is cleared by resetting its flag, so that the
+	 * next error raises it again. The update notice is dismissed for the currently
+	 * available version only.
 	 *
 	 * @since 2.22.4
 	 *
@@ -111,6 +114,17 @@ class ConstantContact_Notifications {
 		if ( 'deleted_forms' === $key ) {
 			delete_option( self::$deleted_forms );
 			return true;
+		}
+
+		if ( 'exceptions' === $key ) {
+			constant_contact_set_has_exceptions( 'false' );
+			return true;
+		}
+
+		if ( 'update_available_notice' === $key ) {
+			$version = constant_contact_get_latest_available_version();
+
+			return $version && $this->save_dismissed_option( $key, $version );
 		}
 
 		return $this->save_dismissed_option( $key, true );
