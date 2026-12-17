@@ -728,7 +728,7 @@ function constant_contact_get_posts_by_form( $form_id ): array {
  * Get links and info on widgets containing specified form ID.
  *
  * @since  1.8.0
- * @since  NEXT Also checks block widgets, for the single form block and shortcodes.
+ * @since 2.22.4 Also checks block widgets, for the single form block and shortcodes.
  *
  * @param  int $form_id Form ID.
  * @return array        Array of widgets containing the form ID.
