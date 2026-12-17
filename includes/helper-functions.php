@@ -512,6 +512,22 @@ function constant_contact_get_font_dropdown_sizes(): array {
 }
 
 /**
+ * Restrict a form title heading level to h1-h6.
+ *
+ * The value is used as an HTML tag name, where escaping functions can't make arbitrary input safe.
+ *
+ * @since 2.22.4
+ *
+ * @param mixed $heading_level Heading level to check. Untyped, as tampered requests can contain an array.
+ * @return string Valid heading tag name. Default 'h3'.
+ */
+function constant_contact_sanitize_heading_level( $heading_level ): string {
+	$allowed = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ];
+
+	return in_array( $heading_level, $allowed, true ) ? $heading_level : 'h3';
+}
+
+/**
  * Retrieve a CSS customization setting for a given form.
  *
  * Provide the post meta key or global setting key to retrieve.
@@ -712,7 +728,7 @@ function constant_contact_get_posts_by_form( $form_id ): array {
  * Get links and info on widgets containing specified form ID.
  *
  * @since  1.8.0
- * @since  NEXT Also checks block widgets, for the single form block and shortcodes.
+ * @since 2.22.4 Also checks block widgets, for the single form block and shortcodes.
  *
  * @param  int $form_id Form ID.
  * @return array        Array of widgets containing the form ID.

@@ -305,8 +305,8 @@ class ConstantContact_Display {
 			return '';
 		}
 
-		$heading_level = $this->specific_form_styles['form_title_heading_level'];
-		$title_styles = $this->set_title_styles();
+		$heading_level = constant_contact_sanitize_heading_level( $this->specific_form_styles['form_title_heading_level'] );
+		$title_styles  = $this->set_title_styles();
 
 		return sprintf(
 			'<%1$s%2$s>%3$s</%4$s>',
@@ -1964,7 +1964,7 @@ class ConstantContact_Display {
 		// Flag every part as invalid, but only show the error message once, after the last part.
 		$part_error = (bool) $field_error;
 
-		$return .= '<div class="ctct-form-fields ctct-birthday-fields ctct-birthday-label-' . $label_placement . '">';
+		$return .= '<div class="ctct-form-fields ctct-birthday-fields ctct-birthday-label-' . esc_attr( $label_placement ) . '">';
 		$return .= $this->input( 'number', $name, $map, $value, 'MM', $req, false, $part_error, $form_id, $label_placement, $instance, true, 'month' );
 		$return .= '<span class="ctct-date-field-separator"> ' . esc_html( $separator ) . ' </span>';
 		$return .= $this->input( 'number', $name, $map, $value, 'DD', $req, false, $field_error, $form_id, $label_placement, $instance, false, 'day' );
@@ -1980,7 +1980,7 @@ class ConstantContact_Display {
 		// Flag every part as invalid, but only show the error message once, after the last part.
 		$part_error = (bool) $field_error;
 
-		$return    .= '<div class="ctct-form-fields ctct-anniversary-fields ctct-anniversary-label-' . $label_placement . '">';
+		$return    .= '<div class="ctct-form-fields ctct-anniversary-fields ctct-anniversary-label-' . esc_attr( $label_placement ) . '">';
 		$return    .= $this->input( 'number', $name, $map, $value, 'MM', $req, false, $part_error, $form_id, $label_placement, $instance, true, 'month' );
 		$return    .= '<span class="ctct-date-field-separator"> ' . esc_html( $separator ) . ' </span>';
 		$return    .= $this->input( 'number', $name, $map, $value, 'DD', $req, false, $part_error, $form_id, $label_placement, $instance, false, 'day' );

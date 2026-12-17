@@ -47,7 +47,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 
 == Changelog ==
 
-= NEXT =
+= 2.22.4 =
 * Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load.
 * Fixed: The deleted forms notice kept listing pages and widgets after the form was removed from them, or after they were trashed or deleted. References are now re-checked before the notice is shown.
 * Fixed: The deleted forms notice did not detect forms added with the Constant Contact: Single Form block, including blocks nested inside other blocks, synced patterns, templates and block widgets.
@@ -74,6 +74,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 * Fixed: Fatal error ("There has been a critical error on this website") when a form was submitted with the opt-in checkbox checked and a text area filled in, and the Constant Contact API request to add the contact failed.
 * Fixed: If a contact's existing notes could not be retrieved, an update request was sent to Constant Contact without a contact ID. The note is now skipped and the failure is logged.
 * Fixed: Fatal TypeError when an error occurred while retrieving or updating lists from Constant Contact.
+* Security: The form title heading level and label placement settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
 
 = 2.22.3 =
 * Fixed: E_COMPILE_ERROR error in PHP version 8.1 due to use of null return type. Props @stevoli for pointing this out.
