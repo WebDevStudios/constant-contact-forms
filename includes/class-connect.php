@@ -90,25 +90,49 @@ class ConstantContact_Connect {
 	 */
 	public function maybe_connect(): void {
 
-		// phpcs:disable WordPress.Security.NonceVerification -- OK direct-accessing of $_GET.
-		if ( isset( $_GET['code'] ) && isset( $_GET['state'] ) && is_user_logged_in() ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$code  = isset( $_GET['code'] )
+			? sanitize_text_field( wp_unslash( $_GET['code'] ) )
+			: '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$state = isset( $_GET['state'] )
+			? sanitize_text_field( wp_unslash( $_GET['state'] ) )
+			: '';
 
-			$verified = constant_contact()->get_api()->acquire_access_token();
-			update_option( 'ctct_access_token_timestamp', time() );
-
-			$redirect_args = [
-				'post_type' => 'ctct_forms',
-				'page'      => 'ctct_options_connect',
-			];
-
-			if ( ! $verified ) {
-				$redirect_args['ctct_connect_error'] = 'true';
-			}
-
-			wp_safe_redirect( add_query_arg( $redirect_args, admin_url( 'edit.php' ) ) );
-			die;
+		if (
+			'' === $code ||
+			'' === $state ||
+			! is_user_logged_in() ||
+			! current_user_can( 'manage_options' )
+		) {
+			return;
 		}
-		// phpcs:enable WordPress.Security.NonceVerification
+
+		$expected_state = get_option( 'CtctConstantContactState' );
+
+		if (
+			! is_string( $expected_state ) ||
+			'' === $expected_state ||
+			! hash_equals( $expected_state, $state )
+		) {
+			return;
+		}
+
+		$verified = constant_contact()->get_api()->acquire_access_token();
+
+		if ( $verified ) {
+			update_option( 'ctct_access_token_timestamp', time(), false );
+		}
+
+		wp_safe_redirect( add_query_arg(
+			[
+				'post_type'          => 'ctct_forms',
+				'page'               => 'ctct_options_connect',
+				'ctct_connect_error' => $verified ? null : 'true',
+			],
+			admin_url( 'edit.php' )
+		) );
+		exit;
 	}
 
 	/**
