@@ -25,6 +25,7 @@
 * Fixed: Fatal error ("There has been a critical error on this website") when a form was submitted with the opt-in checkbox checked and a text area filled in, and the Constant Contact API request to add the contact failed.
 * Fixed: If a contact's existing notes could not be retrieved, an update request was sent to Constant Contact without a contact ID. The note is now skipped and the failure is logged.
 * Fixed: Fatal TypeError when an error occurred while retrieving or updating lists from Constant Contact.
+* Fixed: A Constant Contact API error while retrieving lists could leave the list options empty for up to 24 hours. Lists are now requested again after five minutes, and lists that were already retrieved are kept.
 * Security: The form title heading level and label placement settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
 
 = 2.22.3 =

@@ -1286,7 +1286,11 @@ class ConstantContact_API {
 					set_transient( 'ctct_lists', $lists, 12 * HOUR_IN_SECONDS );
 					return $lists;
 				} elseif ( array_key_exists( 'error_key', $results ) ) {
-					set_transient( 'ctct_lists', $lists, DAY_IN_SECONDS );
+					// Cache the failure only briefly, so an outage doesn't trigger a request on every page load but
+					// lists return soon after it ends. Never replace lists we already have with an empty result.
+					if ( ! get_transient( 'ctct_lists' ) ) {
+						set_transient( 'ctct_lists', $lists, 5 * MINUTE_IN_SECONDS );
+					}
 					add_filter( 'constant_contact_force_logging', '__return_true' );
 					$extra = constant_contact_location_and_line( __METHOD__, __LINE__ );
 					$our_errors[] = $extra . $results['error_key'] . ': ' . $results['error_message'];

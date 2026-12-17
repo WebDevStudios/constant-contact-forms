@@ -13,11 +13,62 @@ class ConstantContact_API_Test extends WP_UnitTestCase {
 	}
 
 	function test_class_access() {
-		$this->assertTrue( constant_contact()->api instanceof ConstantContact_API );
+		$this->assertTrue( constant_contact()->get_api() instanceof ConstantContact_API );
 	}
 
-	function test_sample() {
-		// replace this with some actual testing code
-		$this->assertTrue( true );
+	/**
+	 * Connect with a fake token and mock every API response.
+	 *
+	 * @param array|WP_Error $response Response to return. Passed by reference so tests can change it.
+	 */
+	private function mock_api( &$response ): void {
+		constant_contact()->get_connect()->e_set( '_ctct_access_token', 'fake-token' );
+		delete_transient( 'ctct_lists' );
+
+		add_filter(
+			'pre_http_request',
+			function () use ( &$response ) {
+				return $response;
+			}
+		);
+	}
+
+	private function json_response( int $code, array $body ): array {
+		return [
+			'headers'  => [],
+			'body'     => wp_json_encode( $body ),
+			'response' => [ 'code' => $code, 'message' => '' ],
+			'cookies'  => [],
+		];
+	}
+
+	function test_failed_list_request_is_only_cached_briefly() {
+		$failures = [
+			new WP_Error( 'http_request_failed', 'Operation timed out' ),
+			$this->json_response( 500, [ [ 'error_key' => 'server.error', 'error_message' => 'Server error' ] ] ),
+		];
+
+		foreach ( $failures as $response ) {
+			$this->mock_api( $response );
+
+			$this->assertSame( [], constant_contact()->get_api()->get_lists() );
+			$this->assertSame( [], get_transient( 'ctct_lists' ) );
+			$this->assertLessThanOrEqual( time() + 5 * MINUTE_IN_SECONDS, (int) get_option( '_transient_timeout_ctct_lists' ) );
+			remove_all_filters( 'pre_http_request' );
+		}
+	}
+
+	function test_failed_list_request_keeps_cached_lists() {
+		$lists    = [ [ 'list_id' => 'abc', 'name' => 'Newsletter' ] ];
+		$response = $this->json_response( 200, [ 'lists' => $lists ] );
+		$this->mock_api( $response );
+
+		$this->assertSame( $lists, constant_contact()->get_api()->get_lists() );
+
+		// A forced refresh, such as a list sync, fails.
+		$response = new WP_Error( 'http_request_failed', 'Operation timed out' );
+		constant_contact()->get_api()->get_lists( true );
+
+		$this->assertSame( $lists, constant_contact()->get_api()->get_lists() );
 	}
 }
