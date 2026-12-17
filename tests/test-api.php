@@ -76,6 +76,32 @@ class ConstantContact_API_Test extends WP_UnitTestCase {
 		}
 	}
 
+	function test_getters_return_arrays_when_a_request_throws() {
+		constant_contact()->get_connect()->e_set( '_ctct_access_token', 'fake-token' );
+
+		foreach ( [ new Exception( 'Test exception' ), new TypeError( 'Test error' ) ] as $throwable ) {
+			delete_transient( 'constant_contact_acct_info' );
+			delete_transient( 'ctct_contact' );
+			delete_transient( 'ctct_lists' );
+			add_filter(
+				'pre_http_request',
+				function () use ( $throwable ) {
+					throw $throwable;
+				}
+			);
+
+			$this->assertSame( [], constant_contact()->get_api()->get_account_info() );
+			$this->assertSame( [], constant_contact()->get_api()->get_contacts() );
+			$this->assertSame( [], constant_contact()->get_api()->get_lists() );
+			$this->assertSame( '', constant_contact()->get_api()->get_disclosure_info() );
+			remove_all_filters( 'pre_http_request' );
+		}
+
+		// A thrown request isn't cached.
+		$this->assertFalse( get_transient( 'constant_contact_acct_info' ) );
+		$this->assertFalse( get_transient( 'ctct_contact' ) );
+	}
+
 	function test_failed_list_request_keeps_cached_lists() {
 		$lists    = [ [ 'list_id' => 'abc', 'name' => 'Newsletter' ] ];
 		$response = $this->json_response( 200, [ 'lists' => $lists ] );

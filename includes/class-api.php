@@ -820,6 +820,9 @@ class ConstantContact_API {
 
 		if ( false === $acct_data || $bypass_acct_cache ) {
 
+			// Fall back to an empty array if the request below throws before assigning $acct_data.
+			$acct_data = [];
+
 			try {
 				$acct_data = $this->cc()->get_account_info();
 				if ( array_key_exists( 'error_key', $acct_data ) && 'unauthorized' === $acct_data['error_key'] ) {
@@ -871,6 +874,10 @@ class ConstantContact_API {
 		$contacts = get_transient( 'ctct_contact' );
 
 		if ( false === $contacts ) {
+
+			// Fall back to an empty array if the request below throws before assigning $contacts.
+			$contacts = [];
+
 			try {
 				$contacts = $this->cc()->get_contacts();
 				if ( array_key_exists( 'error_key', $contacts ) && 'unauthorized' === $contacts['error_key'] ) {
