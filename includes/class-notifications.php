@@ -62,6 +62,16 @@ class ConstantContact_Notifications {
 	public static string $deleted_forms = 'ctct_deleted_forms';
 
 	/**
+	 * Form meta key for a dismissed "No list selected" notice.
+	 *
+	 * Doesn't start with `_ctct_`, as meta with that prefix is copied when a form is duplicated.
+	 *
+	 * @since 2.22.4
+	 * @var string
+	 */
+	public static string $dismissed_list_notice = '_dismissed_ctct_list_notice';
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.0.0
@@ -101,16 +111,35 @@ class ConstantContact_Notifications {
 	 *
 	 * The deleted forms notice is cleared by removing its saved references rather than
 	 * being marked dismissed, so that forms deleted later still raise the notice.
+	 * Likewise, the exceptions notice is cleared by resetting its flag, so that the
+	 * next error raises it again. The update notice is dismissed for the currently
+	 * available version only, and the list selection notice for a single form only.
 	 *
 	 * @since 2.22.4
 	 *
-	 * @param string $key ID of notification.
+	 * @param string $key     ID of notification.
+	 * @param int    $form_id ID of the form the notification is about. Only used by the list selection notice.
 	 * @return bool Whether the dismissal was saved.
 	 */
-	public function dismiss_notification( string $key ): bool {
+	public function dismiss_notification( string $key, int $form_id = 0 ): bool {
 		if ( 'deleted_forms' === $key ) {
 			delete_option( self::$deleted_forms );
 			return true;
+		}
+
+		if ( 'exceptions' === $key ) {
+			constant_contact_set_has_exceptions( 'false' );
+			return true;
+		}
+
+		if ( 'update_available_notice' === $key ) {
+			$version = constant_contact_get_latest_available_version();
+
+			return $version && $this->save_dismissed_option( $key, $version );
+		}
+
+		if ( 'list_selection_notice' === $key ) {
+			return 'ctct_forms' === get_post_type( $form_id ) && update_post_meta( $form_id, self::$dismissed_list_notice, '1' );
 		}
 
 		return $this->save_dismissed_option( $key, true );
@@ -136,7 +165,13 @@ class ConstantContact_Notifications {
 			wp_send_json_error( null, 400 );
 		}
 
-		$this->dismiss_notification( $key );
+		$form_id = isset( $_POST['ctct_form_id'] ) ? absint( $_POST['ctct_form_id'] ) : 0;
+
+		if ( 'list_selection_notice' === $key && ! current_user_can( 'edit_post', $form_id ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		$this->dismiss_notification( $key, $form_id );
 
 		wp_send_json_success();
 	}
@@ -167,6 +202,7 @@ document.addEventListener( 'click', function( e ) {
 	data.append( 'action', 'ctct_dismiss_notice' );
 	data.append( 'ctct_notice_id', id );
 	data.append( 'ctct_nonce', notice.dataset.nonce );
+	data.append( 'ctct_form_id', new URLSearchParams( window.location.search ).get( 'post' ) || '' );
 	fetch( window.ajaxurl, { method: 'POST', body: data, credentials: 'same-origin' } );
 } );
 JS;

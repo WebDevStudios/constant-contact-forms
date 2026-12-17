@@ -1673,8 +1673,8 @@ class ConstantContact_Display {
 		$inline_font_styles    = $this->get_inline_font_color();
 
 		if ( ! empty( $form_id ) ) {
-			$included_address_fields = get_post_meta( $form_id, '_ctct_address_fields_include', true );
-			$required_address_fields = get_post_meta( $form_id, '_ctct_address_fields_require', true );
+			$included_address_fields = constant_contact_sanitize_address_fields( get_post_meta( $form_id, '_ctct_address_fields_include', true ) );
+			$required_address_fields = constant_contact_sanitize_address_fields( get_post_meta( $form_id, '_ctct_address_fields_require', true ) );
 		}
 
 		if ( ! empty( $included_address_fields ) ) {

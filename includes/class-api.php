@@ -109,6 +109,13 @@ class ConstantContact_API {
 	public int $this_user_id = 0;
 
 	/**
+	 * Whether the last get_lists() call received a list collection from the API.
+	 * @since 2.22.4
+	 * @var bool
+	 */
+	private bool $lists_retrieved = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.0.0
@@ -813,6 +820,9 @@ class ConstantContact_API {
 
 		if ( false === $acct_data || $bypass_acct_cache ) {
 
+			// Fall back to an empty array if the request below throws before assigning $acct_data.
+			$acct_data = [];
+
 			try {
 				$acct_data = $this->cc()->get_account_info();
 				if ( array_key_exists( 'error_key', $acct_data ) && 'unauthorized' === $acct_data['error_key'] ) {
@@ -864,6 +874,10 @@ class ConstantContact_API {
 		$contacts = get_transient( 'ctct_contact' );
 
 		if ( false === $contacts ) {
+
+			// Fall back to an empty array if the request below throws before assigning $contacts.
+			$contacts = [];
+
 			try {
 				$contacts = $this->cc()->get_contacts();
 				if ( array_key_exists( 'error_key', $contacts ) && 'unauthorized' === $contacts['error_key'] ) {
@@ -1249,6 +1263,8 @@ class ConstantContact_API {
 	 */
 	public function get_lists( bool $force_skip_cache = false ): array {
 
+		$this->lists_retrieved = false;
+
 		if ( ! $this->is_connected() ) {
 			return [];
 		}
@@ -1282,11 +1298,17 @@ class ConstantContact_API {
 					$lists   = $results['lists'] ?? [];
 				}
 
+				$this->lists_retrieved = isset( $results['lists'] ) && is_array( $results['lists'] );
+
 				if ( ! empty( $lists ) ) {
 					set_transient( 'ctct_lists', $lists, 12 * HOUR_IN_SECONDS );
 					return $lists;
 				} elseif ( array_key_exists( 'error_key', $results ) ) {
-					set_transient( 'ctct_lists', $lists, DAY_IN_SECONDS );
+					// Cache the failure only briefly, so an outage doesn't trigger a request on every page load but
+					// lists return soon after it ends. Never replace lists we already have with an empty result.
+					if ( ! get_transient( 'ctct_lists' ) ) {
+						set_transient( 'ctct_lists', $lists, 5 * MINUTE_IN_SECONDS );
+					}
 					add_filter( 'constant_contact_force_logging', '__return_true' );
 					$extra = constant_contact_location_and_line( __METHOD__, __LINE__ );
 					$our_errors[] = $extra . $results['error_key'] . ': ' . $results['error_message'];
@@ -1308,6 +1330,20 @@ class ConstantContact_API {
 		}
 
 		return $lists;
+	}
+
+	/**
+	 * Whether the last get_lists() call received a list collection from the API.
+	 *
+	 * get_lists() returns an empty array both when the request fails and when the account has no lists.
+	 * Use this after get_lists( true ) to tell them apart. Always false when get_lists() used its cache.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @return bool
+	 */
+	public function were_lists_retrieved(): bool {
+		return $this->lists_retrieved;
 	}
 
 	/**

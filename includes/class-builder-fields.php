@@ -1020,6 +1020,7 @@ class ConstantContact_Builder_Fields {
 				'type'              => 'multicheck',
 				'select_all_button' => false,
 				'options_cb'        => [ $this, 'get_individual_address_fields' ],
+				'sanitization_cb'   => 'constant_contact_sanitize_address_fields',
 			]
 		);
 
@@ -1030,6 +1031,7 @@ class ConstantContact_Builder_Fields {
 				'type'              => 'multicheck',
 				'select_all_button' => false,
 				'options_cb'        => [ $this, 'get_individual_address_fields' ],
+				'sanitization_cb'   => 'constant_contact_sanitize_address_fields',
 			]
 		);
 	}

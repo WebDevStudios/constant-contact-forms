@@ -298,6 +298,15 @@ class ConstantContact_Lists {
 
 		$lists_to_insert = constant_contact()->get_api()->get_lists( true );
 
+		// If the request failed, we don't know which lists exist, so leave the local ones alone instead of deleting them.
+		if ( ! constant_contact()->get_api()->were_lists_retrieved() ) {
+			constant_contact_maybe_log_it( 'API', 'List sync skipped because lists could not be retrieved.' );
+
+			// Still counts as an attempt, so the rate limit applies during an outage.
+			update_option( 'constant_contact_lists_last_synced', current_time( 'timestamp' ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
+			return;
+		}
+
 		if ( $lists_to_insert ) {
 
 			if ( count( $lists_to_insert ) >= 1001 ) {

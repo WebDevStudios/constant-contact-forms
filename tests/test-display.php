@@ -50,6 +50,20 @@ class ConstantContact_Display_Test extends WP_UnitTestCase {
 		$this->assertSame( '<h3></h3>', $this->render_title( 'script' ) );
 	}
 
+	function test_address_ignores_invalid_saved_fields() {
+		$form_id = 999999;
+		$filter  = function ( $value, $object_id, $meta_key ) use ( $form_id ) {
+			return $form_id === (int) $object_id && '_ctct_address_fields_include' === $meta_key ? [ [ 'city', 'x"><img src=x onerror=alert(1)>' ] ] : $value;
+		};
+
+		add_filter( 'get_post_metadata', $filter, 10, 3 );
+		$markup = ( new ConstantContact_Display( constant_contact() ) )->address( 'Address', 'address___1', [], '', false, '', $form_id );
+		remove_filter( 'get_post_metadata', $filter, 10 );
+
+		$this->assertStringContainsString( 'name="city_address___1"', $markup );
+		$this->assertStringNotContainsString( '<img', $markup );
+	}
+
 	function test_date_fields_escape_label_placement() {
 		$display   = new ConstantContact_Display( constant_contact() );
 		$placement = 'x" onfocus=alert(1) y="';

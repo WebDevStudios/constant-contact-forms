@@ -528,6 +528,26 @@ function constant_contact_sanitize_heading_level( $heading_level ): string {
 }
 
 /**
+ * Restrict a list of address fields to the ones the plugin supports.
+ *
+ * The values are used in HTML attributes and field names when a form is displayed.
+ *
+ * @since 2.22.4
+ *
+ * @param mixed $fields Address fields to check. Untyped, as tampered requests can contain anything.
+ * @return array Supported address fields, in their original order.
+ */
+function constant_contact_sanitize_address_fields( $fields ): array {
+	if ( ! is_array( $fields ) ) {
+		return [];
+	}
+
+	$allowed = [ 'country', 'street', 'city', 'state', 'zip' ];
+
+	return array_values( array_filter( $fields, static fn( $field ) => in_array( $field, $allowed, true ) ) );
+}
+
+/**
  * Retrieve a CSS customization setting for a given form.
  *
  * Provide the post meta key or global setting key to retrieve.
@@ -557,10 +577,20 @@ function constant_contact_get_css_customization( int $form_id, string $customiza
  * Set if we have an exception to deal with.
  *
  * @since 1.6.0
+ * @since 2.22.4 Clears any permanently saved dismissal of the exceptions notice when an exception occurs.
  *
  * @param string $status Status value to set.
  */
 function constant_contact_set_has_exceptions( string $status = 'true' ): void {
+	// Releases before 2.11.0 saved dismissals of this notice permanently, which would hide every later error.
+	if ( 'true' === $status ) {
+		$notifications = constant_contact()->get_notifications();
+
+		if ( $notifications->was_notification_dismissed( 'exceptions' ) ) {
+			$notifications->delete_dismissed_notification( 'exceptions' );
+		}
+	}
+
 	update_option( 'ctct_exceptions_exist', $status );
 }
 
@@ -583,8 +613,14 @@ function constant_contact_get_has_exceptions(): bool {
  * @param string $status Status value to set.
  *
  * @since 2.10.0
+ * @since 2.22.4 Resets a previous dismissal of the reconnect notice when a reconnect is newly needed.
  */
 function constant_contact_set_needs_manual_reconnect( string $status = 'true' ): void {
+	// Only when newly needed, so a dismissal still holds for the rest of the current outage.
+	if ( 'true' === $status && ! constant_contact_get_needs_manual_reconnect() ) {
+		constant_contact()->get_notifications()->delete_dismissed_notification( 'account_disconnect_reconnect' );
+	}
+
 	update_option( 'ctct_maybe_needs_reconnected', $status );
 }
 

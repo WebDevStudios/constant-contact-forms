@@ -48,7 +48,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 == Changelog ==
 
 = 2.22.4 =
-* Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load.
+* Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load. The API error and reconnect notices are shown again if a new problem occurs after being dismissed, and the update notice when a newer version is available. The "No list selected" notice is dismissed separately for each form.
 * Fixed: The deleted forms notice kept listing pages and widgets after the form was removed from them, or after they were trashed or deleted. References are now re-checked before the notice is shown.
 * Fixed: The deleted forms notice did not detect forms added with the Constant Contact: Single Form block, including blocks nested inside other blocks, synced patterns, templates and block widgets.
 * Fixed: PHP warnings in the deleted forms notice for widgets that are inactive or in an unregistered sidebar.
@@ -69,12 +69,16 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 * Fixed: A stray "1" label appeared next to text, email and checkbox fields flagged as invalid; these fields now show the per-field error message instead.
 * Fixed: Admin emails sent for API errors or other forced reasons no longer claim notifications are disabled when they are not.
 * Fixed: Shortcodes referencing a post ID that is not a Constant Contact form now render nothing.
-* Fixed: Non-AJAX forms could be submitted multiple times by repeatedly clicking the submit button.
+* Fixed: Forms could be submitted multiple times by repeatedly clicking the submit button.
+* Fixed: Submitting two AJAX forms on the same page within half a second only sent the second one.
+* Fixed: Non-AJAX forms rejected email addresses containing an apostrophe, and added a backslash before apostrophes and quotes in other submitted values.
 * Updated: Constant Contact API requests now catch PHP errors (such as a TypeError) as well as exceptions, so an unexpected response is logged instead of causing a fatal error.
 * Fixed: Fatal error ("There has been a critical error on this website") when a form was submitted with the opt-in checkbox checked and a text area filled in, and the Constant Contact API request to add the contact failed.
 * Fixed: If a contact's existing notes could not be retrieved, an update request was sent to Constant Contact without a contact ID. The note is now skipped and the failure is logged.
-* Fixed: Fatal TypeError when an error occurred while retrieving or updating lists from Constant Contact.
-* Security: The form title heading level and label placement settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
+* Fixed: Fatal TypeError when an error occurred while retrieving or updating lists, or retrieving account details or contacts, from Constant Contact.
+* Fixed: A Constant Contact API error while retrieving lists could leave the list options empty for up to 24 hours. Lists are now requested again after five minutes, and lists that were already retrieved are kept.
+* Fixed: Opening the Lists screen while the Constant Contact API was unavailable deleted the site's lists, which could prevent forms from accepting signups until the next successful sync.
+* Security: The form title heading level, label placement and address field settings are now validated or escaped when a form is displayed, preventing stored cross-site scripting (XSS) by users who can edit forms. Props Shaban Abid for responsibly disclosing the heading level issue.
 
 = 2.22.3 =
 * Fixed: E_COMPILE_ERROR error in PHP version 8.1 due to use of null return type. Props @stevoli for pointing this out.

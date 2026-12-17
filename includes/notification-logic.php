@@ -206,6 +206,31 @@ function constant_contact_maybe_display_disconnect_reconnect_notice(): bool {
 	return constant_contact_get_needs_manual_reconnect();
 }
 
+/**
+ * Get the latest plugin version available on WordPress.org.
+ *
+ * @since 2.22.4
+ *
+ * @return string Version number, or empty string if it could not be retrieved.
+ */
+function constant_contact_get_latest_available_version(): string {
+	$resp = wp_remote_get( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&slug=constant-contact-forms' );
+	if ( is_wp_error( $resp ) ) {
+		return '';
+	}
+
+	$data = json_decode( wp_remote_retrieve_body( $resp ) );
+
+	return (string) ( $data->version ?? '' );
+}
+
+/**
+ * Maybe show notification about an available plugin update.
+ *
+ * @since 2.22.4 Stays hidden for a version the user dismissed, until a newer one is available.
+ *
+ * @return bool
+ */
 function constant_contact_maybe_show_update_available_notification(): bool {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return false;
@@ -215,20 +240,17 @@ function constant_contact_maybe_show_update_available_notification(): bool {
 		return false;
 	}
 
-	$version = '';
-	$resp    = wp_remote_get( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&slug=constant-contact-forms' );
-	if ( ! is_wp_error( $resp ) ) {
-		$data    = json_decode( wp_remote_retrieve_body( $resp ) );
-		$version = $data->version;
-	}
+	$version         = constant_contact_get_latest_available_version();
 	$current_version = get_option( 'ctct_plugin_version' );
 
-	if ( $version && version_compare( $current_version, $version, '<' ) ) {
-		return true;
+	// Already up to date, or we failed to get the current available version.
+	if ( ! $version || ! version_compare( $current_version, $version, '<' ) ) {
+		return false;
 	}
 
-	// If we got this far, we just failed to get the current available version.
-	return false;
+	$dismissed_version = constant_contact()->get_notifications()->get_dismissed_option( 'update_available_notice' );
+
+	return ! $dismissed_version || version_compare( $dismissed_version, $version, '<' );
 }
 
 /**
@@ -259,6 +281,7 @@ function constant_contact_maybe_show_list_notes_notification(): bool {
  * Maybe display our list selection reminder.
  *
  * @since 2.15.0
+ * @since 2.22.4 Stays hidden for a form it was dismissed on, until a list is assigned and removed again.
  *
  * @throws Exception
  *
@@ -288,9 +311,20 @@ function constant_contact_maybe_show_lists_selection_notification(): bool {
 			return false;
 		}
 
-		$thepostmeta = get_post_meta( absint( $_GET['post'] ) );
+		$form_id     = absint( $_GET['post'] );
+		$thepostmeta = get_post_meta( $form_id );
+		$dismissed   = ! empty( $thepostmeta[ ConstantContact_Notifications::$dismissed_list_notice ] );
 
-		return empty( $thepostmeta['_ctct_list'] );
+		if ( ! empty( $thepostmeta['_ctct_list'] ) ) {
+			// Resolved, so show the notice again if the list is removed later.
+			if ( $dismissed ) {
+				delete_post_meta( $form_id, ConstantContact_Notifications::$dismissed_list_notice );
+			}
+
+			return false;
+		}
+
+		return ! $dismissed;
 	}
 
 	return false;

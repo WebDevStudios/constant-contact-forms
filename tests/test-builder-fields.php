@@ -25,4 +25,18 @@ class ConstantContact_Builder_Fields_Test extends WP_UnitTestCase {
 		$this->assertSame( 'h3', $field->sanitization_cb( 'img src=x onerror=alert(1)' ) );
 		$this->assertSame( 'h3', $field->sanitization_cb( [ 'h1' ] ) );
 	}
+
+	function test_address_fields_are_restricted_on_save() {
+		( new ConstantContact_Builder_Fields( constant_contact() ) )->address_settings();
+
+		foreach ( [ 'include', 'require' ] as $setting ) {
+			$field = null;
+			foreach ( CMB2_Boxes::get_all() as $box ) {
+				$field = $box->get_field( "_ctct_address_fields_$setting" ) ?: $field;
+			}
+
+			$this->assertSame( [ 'country', 'zip' ], $field->sanitization_cb( [ 'country', 'x"><img src=x onerror=alert(1)>', 'zip' ] ) );
+			$this->assertSame( [], $field->sanitization_cb( 'street' ) );
+		}
+	}
 }

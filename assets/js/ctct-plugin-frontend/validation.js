@@ -46,8 +46,6 @@
 			app.cache.forms[index].submitButton = form.querySelector('input[type=submit]');
 			app.cache.forms[index].recaptcha = form.querySelector('.g-recaptcha');
 		});
-
-		app.timeout = null;
 	};
 
 	/**
@@ -293,7 +291,9 @@
 			// If we're here, the submission was a success; show message and reset form fields.
 			app.showMessage(form, response.message, 'ctct-success', 'status');
 			form.reset();
-		});
+		})
+		// Runs on success, on error responses and on failed requests, so the visitor can always try again.
+		.finally(() => app.unlockForm(form));
 	};
 
 	/**
@@ -312,10 +312,10 @@
 			return false;
 		}
 
-		clearTimeout( app.timeout );
-
 		if (form.checkValidity()) {
-			app.timeout = setTimeout(app.submitForm, 500, form);
+			// Locked until the request finishes; see app.submitForm().
+			app.lockForm(form);
+			setTimeout(app.submitForm, 500, form);
 		} else {
 			// AJAX submissions call preventDefault(), which skips the browser's validation UI; show it explicitly.
 			form.reportValidity();
@@ -354,6 +354,11 @@
 				let doingajax = form.getAttribute( 'data-doajax' );
 				if ( doingajax && 'on' === doingajax ) {
 					event.preventDefault();
+
+					// Ignore repeat clicks while the first submission is still in progress.
+					if ( app.isFormLocked( form ) ) {
+						return;
+					}
 
 					app.handlerecaptcha(form);
 				}
@@ -404,12 +409,33 @@
 	 * @param {object} form  Form being submitted.
 	 */
 	app.preventDuplicateSubmission = ( event, form ) => {
-		if ( 'true' === form.getAttribute( 'data-ctct-submitting' ) ) {
+		if ( app.isFormLocked( form ) ) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			return;
 		}
 
+		app.lockForm( form );
+	};
+
+	/**
+	 * Whether a submission of the form is already in progress.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @param {object} form Form to check.
+	 * @return {boolean} True if locked by app.lockForm().
+	 */
+	app.isFormLocked = ( form ) => 'true' === form.getAttribute( 'data-ctct-submitting' );
+
+	/**
+	 * Mark a form as being submitted, so repeat submissions can be ignored.
+	 *
+	 * @since 2.22.4
+	 *
+	 * @param {object} form Form to lock.
+	 */
+	app.lockForm = ( form ) => {
 		form.setAttribute( 'data-ctct-submitting', 'true' );
 		form.setAttribute( 'aria-busy', 'true' );
 		form.classList.add( 'ctct-submitting' );
@@ -420,7 +446,7 @@
 	};
 
 	/**
-	 * Allow a form locked by app.preventDuplicateSubmission() to be submitted again.
+	 * Allow a form locked by app.lockForm() to be submitted again.
 	 *
 	 * @since 2.22.4
 	 *

@@ -203,7 +203,8 @@ class ConstantContact_Process_Form {
 				return;
 			}
 
-			$data = $_POST; // @codingStandardsIgnoreLine
+			// WordPress adds slashes to $_POST. Remove them, or values such as o'brien@example.com and O'Brien keep a backslash.
+			$data = wp_unslash( $_POST ); // @codingStandardsIgnoreLine
 		}
 
 		if ( ! $is_ajax ) {

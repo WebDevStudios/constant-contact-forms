@@ -65,6 +65,7 @@ class ConstantContact_Updates {
 
 			// Version-agnostic, idempotent routines that run on any version change.
 			$this->disable_auth_options_autoload();
+			$this->clear_permanent_update_notice_dismissal();
 
 			// Convert our installed / current version to something we can use
 			// in a function name.
@@ -141,6 +142,22 @@ class ConstantContact_Updates {
 				'_ctct_expires_in'                 => false,
 			]
 		);
+	}
+
+	/**
+	 * Clear a permanently saved dismissal of the "update available" notice.
+	 *
+	 * Releases before 2.11.0 saved it without a version, hiding the notice for every
+	 * later update. Dismissals that hold a version number are left alone.
+	 *
+	 * @since 2.22.4
+	 */
+	public function clear_permanent_update_notice_dismissal(): void {
+		$notifications = $this->plugin->get_notifications();
+
+		if ( $notifications->was_notification_dismissed( 'update_available_notice' ) ) {
+			$notifications->delete_dismissed_notification( 'update_available_notice' );
+		}
 	}
 
 	/**
