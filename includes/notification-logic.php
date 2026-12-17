@@ -281,6 +281,7 @@ function constant_contact_maybe_show_list_notes_notification(): bool {
  * Maybe display our list selection reminder.
  *
  * @since 2.15.0
+ * @since 2.22.4 Stays hidden for a form it was dismissed on, until a list is assigned and removed again.
  *
  * @throws Exception
  *
@@ -310,9 +311,20 @@ function constant_contact_maybe_show_lists_selection_notification(): bool {
 			return false;
 		}
 
-		$thepostmeta = get_post_meta( absint( $_GET['post'] ) );
+		$form_id     = absint( $_GET['post'] );
+		$thepostmeta = get_post_meta( $form_id );
+		$dismissed   = ! empty( $thepostmeta[ ConstantContact_Notifications::$dismissed_list_notice ] );
 
-		return empty( $thepostmeta['_ctct_list'] );
+		if ( ! empty( $thepostmeta['_ctct_list'] ) ) {
+			// Resolved, so show the notice again if the list is removed later.
+			if ( $dismissed ) {
+				delete_post_meta( $form_id, ConstantContact_Notifications::$dismissed_list_notice );
+			}
+
+			return false;
+		}
+
+		return ! $dismissed;
 	}
 
 	return false;

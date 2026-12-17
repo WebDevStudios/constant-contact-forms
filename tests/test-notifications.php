@@ -70,6 +70,38 @@ class ConstantContact_Notifications_Test extends WP_UnitTestCase {
 		$this->assertTrue( constant_contact_maybe_show_update_available_notification() );
 	}
 
+	function test_list_selection_notice_is_dismissed_per_form() {
+		$notifications = constant_contact()->get_notifications();
+		$form_id       = self::factory()->post->create( [ 'post_type' => 'ctct_forms' ] );
+		$other_form_id = self::factory()->post->create( [ 'post_type' => 'ctct_forms' ] );
+		$is_shown      = function ( int $id ) {
+			$_GET['post']    = (string) $id;
+			$GLOBALS['post'] = get_post( $id );
+
+			return constant_contact_maybe_show_lists_selection_notification();
+		};
+
+		constant_contact()->get_connect()->e_set( '_ctct_access_token', 'fake-token' );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		set_current_screen( 'edit-ctct_forms' );
+
+		$this->assertTrue( $is_shown( $form_id ) );
+		$this->assertTrue( $notifications->dismiss_notification( 'list_selection_notice', $form_id ) );
+		$this->assertFalse( $is_shown( $form_id ) );
+		$this->assertTrue( $is_shown( $other_form_id ) );
+		$this->assertFalse( $notifications->was_notification_dismissed( 'list_selection_notice' ) );
+
+		// Shown again if a list is assigned and later removed.
+		update_post_meta( $form_id, '_ctct_list', [ 'abc' ] );
+		$this->assertFalse( $is_shown( $form_id ) );
+		delete_post_meta( $form_id, '_ctct_list' );
+		$this->assertTrue( $is_shown( $form_id ) );
+
+		// Nothing to save without a form.
+		$this->assertFalse( $notifications->dismiss_notification( 'list_selection_notice' ) );
+		unset( $_GET['post'] );
+	}
+
 	function test_reconnect_notice_returns_after_new_connection_failure() {
 		$notifications = constant_contact()->get_notifications();
 
