@@ -165,6 +165,52 @@ class ConstantContact_API_Utility {
 	}
 
 	/**
+	 * Hash the connecting account and site, as stored in the `ctct_account_domain_hash` option.
+	 *
+	 * @since NEXT
+	 *
+	 * @param array $account_domain Account and site, as returned by parse_access_token_data().
+	 * @return string
+	 */
+	public function get_account_domain_hash( array $account_domain ): string {
+		return hash( 'sha256', implode( '|', $account_domain ) );
+	}
+
+	/**
+	 * Check whether a stored account domain hash is this site's hash in the format used before 2.22.0.
+	 *
+	 * Releases 2.19.0 to 2.21.0 hashed the full site URL, including its scheme, where 2.22.0 and later
+	 * hash only the host. The upgrade routines that clear the old hash only run for an update that
+	 * lands exactly on 2.22.0, so sites that updated straight to a later release kept the old hash and
+	 * were wrongly reported as connected from a different domain. Both schemes are accepted, because
+	 * 2.22.0 dropped the scheme so that a switch between http and https is not treated as a new domain.
+	 *
+	 * @since NEXT
+	 *
+	 * @param string $saved_hash Stored account domain hash.
+	 * @param string $account    Connecting account, as returned by parse_access_token_data().
+	 * @return bool
+	 */
+	public function is_legacy_account_domain_hash( string $saved_hash, string $account ): bool {
+		$site_url = get_site_url();
+		$urls     = array_unique(
+			[
+				$site_url,
+				set_url_scheme( $site_url, 'http' ),
+				set_url_scheme( $site_url, 'https' ),
+			]
+		);
+
+		foreach ( $urls as $url ) {
+			if ( hash_equals( $saved_hash, $this->get_account_domain_hash( [ $account, $url ] ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Parse and extract access token data for authenticated account email and current website.
 	 *
 	 * @since 2.19.0

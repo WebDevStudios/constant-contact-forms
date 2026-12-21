@@ -190,10 +190,27 @@ class ConstantContact_API {
 		$this->access_token  = constant_contact()->get_connect()->e_get( '_ctct_access_token' );
 
 		if ( ! empty( $this->access_token ) ) {
-			$account_domain = constant_contact()->get_api_utility()->parse_access_token_data( $this->access_token );
+			$api_utility    = constant_contact()->get_api_utility();
+			$account_domain = $api_utility->parse_access_token_data( $this->access_token );
+			$current_hash   = '';
+			$saved_hash     = '';
 			if ( ! empty( $account_domain ) ) {
-				$current_hash = hash( 'sha256', implode( '|', $account_domain ) );
-				$saved_hash   = get_option( 'ctct_account_domain_hash', '' );
+				$current_hash = $api_utility->get_account_domain_hash( $account_domain );
+				$saved_hash   = (string) get_option( 'ctct_account_domain_hash', '' );
+			}
+
+			// A hash stored before 2.22.0 is for the same site, so store it in the current format.
+			if (
+				! empty( $saved_hash ) &&
+				! empty( $current_hash ) &&
+				! hash_equals( $saved_hash, $current_hash ) &&
+				$api_utility->is_legacy_account_domain_hash( $saved_hash, (string) ( $account_domain['account'] ?? '' ) )
+			) {
+				update_option( 'ctct_account_domain_hash', $current_hash );
+				$saved_hash = $current_hash;
+
+				add_filter( 'constant_contact_force_logging', '__return_true' );
+				constant_contact_maybe_log_it( 'API', 'Updated the stored domain hash from the format used before version 2.22.0 for: ' . $account_domain['site'] );
 			}
 
 			if ( is_admin() ) {
@@ -778,7 +795,7 @@ class ConstantContact_API {
 				);
 
 				$account_domain      = constant_contact()->get_api_utility()->parse_access_token_data( $data['access_token'] );
-				$account_domain_hash = hash( 'sha256', implode( '|', $account_domain ) );
+				$account_domain_hash = constant_contact()->get_api_utility()->get_account_domain_hash( $account_domain );
 				constant_contact_maybe_log_it( 'API', 'Hash-stored domain: ' . $account_domain['site'] );
 				update_option( 'ctct_account_domain_hash', $account_domain_hash );
 

@@ -1,3 +1,6 @@
+= NEXT =
+* Fixed: Sites that updated from 2.19.0–2.21.0 directly to 2.22.1 or later were wrongly reported as connected from a different domain, and showed the "Constant Contact Forms has detected a different domain" notice. The stored domain check is now updated automatically.
+
 = 2.22.4 =
 * Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load. The API error and reconnect notices are shown again if a new problem occurs after being dismissed, and the update notice when a newer version is available. The "No list selected" notice is dismissed separately for each form.
 * Fixed: The deleted forms notice kept listing pages and widgets after the form was removed from them, or after they were trashed or deleted. References are now re-checked before the notice is shown.
