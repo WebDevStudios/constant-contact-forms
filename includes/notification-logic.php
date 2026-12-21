@@ -207,21 +207,27 @@ function constant_contact_maybe_display_disconnect_reconnect_notice(): bool {
 }
 
 /**
- * Get the latest plugin version available on WordPress.org.
+ * Get the plugin update version that WordPress has found.
+ *
+ * Reads the update data WordPress caches from its own update checks, so the notice
+ * matches what the WordPress updates screen lists and no request is made on page load.
  *
  * @since 2.22.4
+ * @since NEXT Reads WordPress's cached update data instead of requesting WordPress.org on every call.
  *
- * @return string Version number, or empty string if it could not be retrieved.
+ * @return string Version number, or empty string if WordPress has not found an update.
  */
 function constant_contact_get_latest_available_version(): string {
-	$resp = wp_remote_get( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&slug=constant-contact-forms' );
-	if ( is_wp_error( $resp ) ) {
+	$updates = get_site_transient( 'update_plugins' );
+	$plugin  = constant_contact()->get_basename();
+
+	if ( ! is_object( $updates ) || empty( $updates->response[ $plugin ] ) ) {
 		return '';
 	}
 
-	$data = json_decode( wp_remote_retrieve_body( $resp ) );
+	$update = (array) $updates->response[ $plugin ];
 
-	return (string) ( $data->version ?? '' );
+	return (string) ( $update['new_version'] ?? '' );
 }
 
 /**
@@ -243,7 +249,7 @@ function constant_contact_maybe_show_update_available_notification(): bool {
 	$version         = constant_contact_get_latest_available_version();
 	$current_version = get_option( 'ctct_plugin_version' );
 
-	// Already up to date, or we failed to get the current available version.
+	// Already up to date, or WordPress has not found an update.
 	if ( ! $version || ! version_compare( $current_version, $version, '<' ) ) {
 		return false;
 	}

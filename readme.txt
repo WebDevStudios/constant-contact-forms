@@ -49,6 +49,7 @@ Development of Constant Contact Forms plugin occurs on [GitHub](https://github.c
 
 = NEXT =
 * Fixed: Sites that updated from 2.19.0–2.21.0 directly to 2.22.1 or later were wrongly reported as connected from a different domain, and showed the "Constant Contact Forms has detected a different domain" notice. The stored domain check is now updated automatically.
+* Fixed: The "pending update available" notice could appear before the WordPress updates screen listed the update, and requested WordPress.org on every Constant Contact admin page load. It now uses the update data WordPress already has.
 
 = 2.22.4 =
 * Fixed: Dismissing a Constant Contact admin notice with its close button was not saved, so the notice returned on the next page load. The API error and reconnect notices are shown again if a new problem occurs after being dismissed, and the update notice when a newer version is available. The "No list selected" notice is dismissed separately for each form.
